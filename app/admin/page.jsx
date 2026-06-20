@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { kstDateInfo, baseDevotion, doyFromDateStr } from "@/lib/content";
 
+const EMPTY = { ref: "", verse: "", context: "", keyword: "", reflection: "", question: "", crossRefs: "", prayer: "" };
+
 export default function Admin() {
   const [pw, setPw] = useState("");
   const [date, setDate] = useState("");
   const [overrides, setOverrides] = useState({});
-  const [form, setForm] = useState({ ref: "", verse: "", reflection: "", prayer: "" });
+  const [form, setForm] = useState(EMPTY);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -21,16 +23,12 @@ export default function Admin() {
 
   useEffect(() => {
     if (!date) return;
-    const resolved = overrides[date] || baseDevotion(doyFromDateStr(date));
-    setForm({
-      ref: resolved.ref || "",
-      verse: resolved.verse || "",
-      reflection: resolved.reflection || "",
-      prayer: resolved.prayer || "",
-    });
+    const r = overrides[date] || baseDevotion(doyFromDateStr(date));
+    setForm({ ...EMPTY, ...r });
   }, [date, overrides]);
 
   const isOverridden = !!overrides[date];
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   async function call(action) {
     setBusy(true);
@@ -78,16 +76,28 @@ export default function Admin() {
       </p>
 
       <label>출처 (예: 시편 23편 1절)</label>
-      <input value={form.ref} onChange={(e) => setForm((f) => ({ ...f, ref: e.target.value }))} />
+      <input value={form.ref} onChange={set("ref")} />
 
       <label>말씀 본문</label>
-      <textarea value={form.verse} onChange={(e) => setForm((f) => ({ ...f, verse: e.target.value }))} />
+      <textarea value={form.verse} onChange={set("verse")} />
+
+      <label>배경 (깊이 보기)</label>
+      <textarea className="tall" value={form.context} onChange={set("context")} />
+
+      <label>핵심 단어 (깊이 보기)</label>
+      <textarea value={form.keyword} onChange={set("keyword")} />
 
       <label>묵상</label>
-      <textarea value={form.reflection} onChange={(e) => setForm((f) => ({ ...f, reflection: e.target.value }))} />
+      <textarea className="tall" value={form.reflection} onChange={set("reflection")} />
+
+      <label>오늘의 질문</label>
+      <textarea value={form.question} onChange={set("question")} />
+
+      <label>함께 읽기 (예: 시편 27:14 · 마태복음 11:28–30)</label>
+      <input value={form.crossRefs} onChange={set("crossRefs")} />
 
       <label>기도</label>
-      <textarea value={form.prayer} onChange={(e) => setForm((f) => ({ ...f, prayer: e.target.value }))} />
+      <textarea className="tall" value={form.prayer} onChange={set("prayer")} />
 
       <div className="row">
         <button className="save" disabled={busy} onClick={() => call("save")}>이 날짜 교체 저장</button>

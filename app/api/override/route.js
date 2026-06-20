@@ -3,6 +3,8 @@ import { sendTodayToAll } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
+const FIELDS = ["ref", "verse", "context", "keyword", "reflection", "question", "crossRefs", "prayer"];
+
 export async function POST(req) {
   let body;
   try { body = await req.json(); } catch (e) { return Response.json({ error: "잘못된 요청" }, { status: 400 }); }
@@ -26,12 +28,12 @@ export async function POST(req) {
   }
 
   // save
-  const d = body.devotion || {};
-  if (!d.ref || !d.verse) {
+  const src = body.devotion || {};
+  if (!src.ref || !src.verse) {
     return Response.json({ error: "출처와 말씀 본문은 필수예요" }, { status: 400 });
   }
-  await redis.hset(KEYS.overrides, {
-    [body.date]: { ref: d.ref, verse: d.verse, reflection: d.reflection || "", prayer: d.prayer || "" },
-  });
+  const devotion = {};
+  for (const k of FIELDS) devotion[k] = src[k] || "";
+  await redis.hset(KEYS.overrides, { [body.date]: devotion });
   return Response.json({ ok: true, action: "save" });
 }

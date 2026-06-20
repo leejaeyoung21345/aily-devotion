@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { kstDateInfo, baseDevotion, eyebrowLabel } from "@/lib/content";
+import { kstDateInfo, baseDevotion } from "@/lib/content";
 
 const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
@@ -15,9 +15,9 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 export default function Home() {
-  const [offset, setOffset] = useState(0);
   const [overrides, setOverrides] = useState({});
   const [subscribed, setSubscribed] = useState(false);
+  const [deepOpen, setDeepOpen] = useState(false);
   const [toast, setToast] = useState("");
 
   useEffect(() => {
@@ -32,8 +32,8 @@ export default function Home() {
     }
   }, []);
 
-  const info = kstDateInfo(offset);
-  const resolved = overrides[info.dateStr] || baseDevotion(info.doy);
+  const info = kstDateInfo(0);
+  const d = overrides[info.dateStr] || baseDevotion(info.doy);
 
   function ping(msg) {
     setToast(msg);
@@ -81,11 +81,21 @@ export default function Home() {
   }
 
   async function share() {
-    const text =
-      `📖 ${eyebrowLabel(offset)}\n${resolved.ref}\n“${resolved.verse}”\n\n` +
-      `[묵상] ${resolved.reflection}\n\n[기도] ${resolved.prayer}`;
+    const parts = [
+      `📖 오늘의 묵상 · ${info.label}`,
+      ``,
+      d.ref,
+      `“${d.verse}”`,
+      ``,
+      `[묵상] ${d.reflection}`,
+      ``,
+      `[오늘의 질문] ${d.question}`,
+      ``,
+      `[기도] ${d.prayer}`,
+    ];
+    if (d.crossRefs) parts.push(``, `함께 읽기 · ${d.crossRefs}`);
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(parts.join("\n"));
       ping("복사되었어요 · 카톡에 붙여넣어 보세요");
     } catch {
       ping("길게 눌러 직접 복사해 주세요");
@@ -98,30 +108,65 @@ export default function Home() {
         <div className="dawn" />
         <div className="horizon" />
         <div className="content">
-          <p className="eyebrow reveal d1">{eyebrowLabel(offset)}</p>
+          <p className="eyebrow reveal d1">오늘의 묵상</p>
           <p className="date reveal d1">{info.label}</p>
 
-          <p className="ref reveal d2">{resolved.ref}</p>
-          <p className="verse reveal d2">{resolved.verse}</p>
+          <p className="ref reveal d2">{d.ref}</p>
+          <p className="verse reveal d2">{d.verse}</p>
+
+          {(d.context || d.keyword) && (
+            <div className="reveal d2">
+              <button
+                className={deepOpen ? "deepen open" : "deepen"}
+                onClick={() => setDeepOpen((v) => !v)}
+                aria-expanded={deepOpen}
+              >
+                깊이 보기 <span className="chev">⌄</span>
+              </button>
+              {deepOpen && (
+                <div className="deep-box">
+                  {d.context && (
+                    <div className="deep-section">
+                      <p className="deep-label">배경</p>
+                      <p className="deep-text">{d.context}</p>
+                    </div>
+                  )}
+                  {d.keyword && (
+                    <div className="deep-section">
+                      <p className="deep-label">핵심 단어</p>
+                      <p className="deep-text">{d.keyword}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="divider reveal d3" />
 
           <div className="reveal d3">
             <p className="block-label">묵 상</p>
-            <p className="reflection">{resolved.reflection}</p>
+            <p className="reflection">{d.reflection}</p>
           </div>
+
+          {d.question && (
+            <div className="question-box reveal d3">
+              <p className="question-label">오늘의 질문</p>
+              <p className="question-text">{d.question}</p>
+            </div>
+          )}
 
           <div className="reveal d4">
             <div className="prayer-mark" />
             <p className="block-label">기 도</p>
-            <p className="prayer">{resolved.prayer}</p>
+            <p className="prayer">{d.prayer}</p>
           </div>
 
-          <div className="nav reveal d4">
-            <button onClick={() => setOffset((o) => o - 1)} aria-label="이전 묵상">‹ 이전</button>
-            <button className="today" onClick={() => setOffset(0)}>오늘</button>
-            <button onClick={() => setOffset((o) => o + 1)} aria-label="다음 묵상">다음 ›</button>
-          </div>
+          {d.crossRefs && (
+            <p className="crossrefs reveal d4">
+              <span className="cross-label">함께 읽기</span> {d.crossRefs}
+            </p>
+          )}
 
           <div className="actions reveal d4">
             <button className={subscribed ? "bell on" : "bell"} onClick={toggleSubscribe}>
